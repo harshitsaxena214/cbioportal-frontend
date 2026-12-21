@@ -5,6 +5,7 @@ import {
     PathologySlideMatchFilter,
     Sample,
     Slide,
+    UNMATCHED_SAMPLE_ID,
     WsiStainFilter,
     WsiSlideSource,
 } from './wsiViewerTypes';
@@ -24,6 +25,13 @@ import {
     stainQualifier,
 } from './wsiNavUtils';
 import { getStainDotColor } from './wsiMetaUtils';
+import {
+    sampleSequencedLabel,
+    sampleSequencedText,
+    sampleSequencedTooltip,
+    WsiSampleTimeline,
+    WsiSampleTimelineMap,
+} from './wsiSampleTimeline';
 import { partDisplayName } from './wsiSpecimenUtils';
 import { formatSlideId } from './wsiSlideId';
 import { scheduleThumbnailRequest } from './thumbnailRequestLimiter';
@@ -68,6 +76,8 @@ export interface WsiNavPanelProps {
     tileServerBase: string;
     studyId: string;
     authScope: string;
+    /** Sample acquisition/sequencing days from the patient timeline. */
+    sampleTimelines?: WsiSampleTimelineMap;
     /** Shows a header button that hides the panel. */
     onHide?: () => void;
     /** The host's badge for a sample, e.g. patient view's numbered sample icon. */
@@ -203,6 +213,7 @@ function WsiNavPanelComponent({
     tileServerBase,
     studyId,
     authScope,
+    sampleTimelines,
     onHide,
     renderSampleLabel,
 }: WsiNavPanelProps) {
@@ -529,6 +540,11 @@ function WsiNavPanelComponent({
                             dataVersion={dataVersion}
                             sampleIndex={index}
                             selectedSlide={selectedSlide}
+                            sampleTimeline={
+                                sample.sample_id === UNMATCHED_SAMPLE_ID
+                                    ? undefined
+                                    : sampleTimelines?.get(sample.sample_id)
+                            }
                             onSelectSlide={onSelectSlide}
                             tileServerBase={tileServerBase}
                             studyId={studyId}
@@ -742,6 +758,7 @@ function SampleNode({
     sampleIndex,
     selectedSlide,
     filteredSlides,
+    sampleTimeline,
     onSelectSlide,
     tileServerBase,
     studyId,
@@ -754,6 +771,7 @@ function SampleNode({
     dataVersion: number;
     sampleIndex: number;
     selectedSlide: Slide | null;
+    sampleTimeline?: WsiSampleTimeline;
     onSelectSlide: (slide: Slide, sample: Sample) => void;
     tileServerBase: string;
     studyId: string;
@@ -784,6 +802,10 @@ function SampleNode({
         }
     }, [selectedSlideKey]);
 
+    const sequencedText = sampleSequencedText(sampleTimeline);
+    const sequencedTooltip = sampleSequencedTooltip(sampleTimeline);
+    const sequencedLabel = sampleSequencedLabel(sampleTimeline);
+
     const isPrimarySample =
         (sample.sample_type || '').toLowerCase() === 'primary';
 
@@ -807,7 +829,7 @@ function SampleNode({
     ].filter((part): part is string => !!part);
     const sampleToggleLabel = `${sample.sample_id || 'Sample'}${
         sampleDetailParts.length ? ` (${sampleDetailParts.join(', ')})` : ''
-    }: ${slideCountText}`;
+    }${sequencedLabel ? `, ${sequencedLabel}` : ''}: ${slideCountText}`;
 
     const multiPart = React.useMemo(
         () =>
@@ -877,6 +899,24 @@ function SampleNode({
                         >
                             {sample.sample_id || '—'}
                         </span>
+                        {sequencedText && (
+                            <DefaultTooltip
+                                trigger={['hover']}
+                                placement="top"
+                                overlay={<span>{sequencedTooltip}</span>}
+                            >
+                                <span
+                                    data-testid={`wsi-sample-sequenced-${sample.sample_id}`}
+                                    style={{
+                                        fontSize: 12,
+                                        color: theme.muted,
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    {sequencedText}
+                                </span>
+                            </DefaultTooltip>
+                        )}
                     </span>
                     <DefaultTooltip
                         trigger={['hover']}
@@ -981,6 +1021,7 @@ const MemoSampleNode = React.memo(SampleNode, (prev, next) => {
         prev.dataVersion !== next.dataVersion ||
         prev.sampleIndex !== next.sampleIndex ||
         prev.filteredSlides !== next.filteredSlides ||
+        prev.sampleTimeline !== next.sampleTimeline ||
         prev.onSelectSlide !== next.onSelectSlide ||
         prev.tileServerBase !== next.tileServerBase ||
         prev.studyId !== next.studyId ||

@@ -675,6 +675,9 @@ export function tabs(
                         urlWrapper.activeTabId !==
                         PatientViewPageTabs.WSIHESlides
                     }
+                    clinicalEvents={
+                        pageComponent.patientViewPageStore.clinicalEvents.result
+                    }
                     clinicalData={wsiPatientClinicalData(
                         pageComponent.patientViewPageStore
                     )}

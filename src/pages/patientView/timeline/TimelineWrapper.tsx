@@ -24,6 +24,8 @@ import {
     sortTracks,
 } from 'pages/patientView/timeline/timeline_helpers';
 import { downloadZippedTracks } from './timelineDataUtils';
+import { isWsiTileServerConfigured } from 'shared/lib/ResourcePolicy';
+import { configurePathologySlidesTimeline } from 'shared/components/wsiViewer/pathologySlidesTimeline';
 
 export interface ISampleMetaDeta {
     color: { [sampleId: string]: string };
@@ -108,6 +110,14 @@ const TimelineWrapper: React.FunctionComponent<ITimelineProps> = observer(
 
             if (isToxicityPortal) {
                 configureTimelineToxicityColors(baseConfig);
+            }
+
+            if (isWsiTileServerConfigured()) {
+                configurePathologySlidesTimeline(
+                    baseConfig,
+                    caseMetaData,
+                    data
+                );
             }
 
             const trackSpecifications = sortTracks(baseConfig, data);
