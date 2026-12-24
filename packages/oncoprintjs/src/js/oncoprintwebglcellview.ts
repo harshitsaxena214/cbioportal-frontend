@@ -2051,7 +2051,7 @@ export default class OncoprintWebGLCellView {
         const custom = model.getTrackCustomOptions(track_id);
         return _.isEmpty(model.ids_after_a_gap.get())
             ? undefined
-            : custom.find(t => !!t.gapLabelsFn)?.gapLabelsFn(model);
+            : custom.find(t => !!t.gapLabelsFn)?.gapLabelsFn(model, track_id);
     }
 
     public toSVGGroup(
@@ -2084,7 +2084,9 @@ export default class OncoprintWebGLCellView {
             if (gapOffsets[0]) {
                 const gaps = _.isEmpty(model.ids_after_a_gap.get())
                     ? undefined
-                    : custom.find(t => !!t.gapLabelsFn)?.gapLabelsFn(model);
+                    : custom
+                          .find(t => !!t.gapLabelsFn)
+                          ?.gapLabelsFn(model, track_id);
 
                 if (gaps) {
                     gaps.forEach((gap: any, i: number) => {

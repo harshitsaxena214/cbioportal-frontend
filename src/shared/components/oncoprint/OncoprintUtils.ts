@@ -1232,19 +1232,13 @@ export function makeGeneticTrackWith({
                     onClick: oncoprint.clearSortDirectionsAndSortByData,
                 },
                 {
-                    gapLabelsFn: (model: OncoprintModel) => {
+                    gapLabelsFn: (model: OncoprintModel, trackId: number) => {
                         model.data_groups.update(model);
                         const groupsByTrackMap = model.data_groups.get();
 
-                        const label = formatGeneticTrackLabel(oql);
-
                         const sampleMode = oncoprint.columnMode === 'sample';
 
-                        // why are there more than one gene? what happens then?
-                        const gene = label; //geneSymbolArray[0];
-
-                        //problem here is that in case of merged tracks, the name of the track is not always a gene
-                        const info = groupsByTrackMap[gene][0].map(
+                        const info = groupsByTrackMap[trackId][0].map(
                             (groupData: any) => {
                                 let sequencedPatientKeysForGroup: Record<
                                     string,

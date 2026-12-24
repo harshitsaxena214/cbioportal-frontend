@@ -23,7 +23,10 @@ import {
     IBaseHeatmapTrackDatum,
     CategoricalTrackDatum,
 } from './Oncoprint';
-import { IGradientAndCategoricalRuleSetParams } from 'oncoprintjs';
+import {
+    IGradientAndCategoricalRuleSetParams,
+    OncoprintModel,
+} from 'oncoprintjs';
 import { isMutationProfile } from 'shared/lib/StoreUtils';
 import { IQueriedMergedTrackCaseData } from 'shared/model/IQueriedMergedTrackCaseData';
 
@@ -563,6 +566,68 @@ describe('OncoprintUtils', () => {
             // then
             assert.equal(track.labelColor, 'grey');
             assert.equal(track.label, '  KRAS');
+        });
+
+        it('computes gap percentages separately for tracks of the same gene', () => {
+            const trackFunction = makeGeneticTrackWith({
+                sampleMode: false,
+                ...makeMinimal3Patient3GeneStoreProperties(),
+                sequencedPatientKeysByGene: { TP53: ['P1', 'P2', 'P3', 'P4'] },
+            });
+            const queryData = {
+                cases: makeMinimal3Patient3GeneCaseData(),
+                oql: {
+                    gene: 'TP53',
+                    oql_line: 'TP53;',
+                    parsed_oql_line: { gene: 'TP53', alterations: [] },
+                    data: [],
+                },
+            };
+            const makeTrack = (trackId: number, alteredIds: string[]) => ({
+                track_id: trackId,
+                label: 'TP53',
+                data_id_key: 'uid',
+                data: ['P1', 'P2', 'P3', 'P4'].map(uid => ({
+                    uid,
+                    data: alteredIds.includes(uid) ? [{}] : [],
+                })),
+                sortCmpFn: () => 0,
+                custom_track_options: trackFunction(queryData, trackId)
+                    .customOptions,
+            });
+            const model = new OncoprintModel({});
+            model.addTracks([
+                {
+                    track_id: 0,
+                    data_id_key: 'uid',
+                    data: ['P1', 'P2', 'P3', 'P4'].map((uid, i) => ({
+                        uid,
+                        group: i < 2 ? 0 : 1,
+                    })),
+                    sortCmpFn: (d1: any, d2: any) => d1.group - d2.group,
+                    show_gaps_on_init: true,
+                },
+                makeTrack(1, ['P1']),
+                makeTrack(2, ['P1', 'P2', 'P3']),
+            ] as any);
+            model.setIdOrder(['P1', 'P2', 'P3', 'P4']);
+
+            const getGapTooltips = (trackId: number) =>
+                model
+                    .getTrackCustomOptions(trackId)
+                    .find(option => !!option.gapLabelsFn)!.gapLabelsFn!(
+                    model,
+                    trackId
+                ).map(gap => gap.tooltipFormatter());
+
+            assert.deepEqual(getGapTooltips(1), [
+                '50% (altered / profiled = 1 / 2)',
+                '0% (altered / profiled = 0 / 2)',
+            ]);
+            assert.deepEqual(getGapTooltips(2), [
+                '100% (altered / profiled = 2 / 2)',
+                '50% (altered / profiled = 1 / 2)',
+            ]);
         });
     });
 

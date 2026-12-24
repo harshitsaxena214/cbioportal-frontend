@@ -631,16 +631,16 @@ export function getGeneticTracks(
         data: geneToOncoprintData[gene],
         customOptions: [
             {
-                gapLabelsFn: (model: OncoprintModel) => {
+                gapLabelsFn: (model: OncoprintModel, trackId: number) => {
                     // this is required to actually invoke the data groups function
                     // if we just use get it will not compute anything
                     model.data_groups.update(model);
 
                     const groupsByTrackMap = model.data_groups.get();
 
-                    const percentagesForGroups = groupsByTrackMap[gene][0].map(
-                        getPercentAltered
-                    );
+                    const percentagesForGroups = groupsByTrackMap[
+                        trackId
+                    ][0].map(getPercentAltered);
 
                     return percentagesForGroups.map(info => {
                         return {

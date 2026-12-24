@@ -78,7 +78,10 @@ export type CustomTrackOption = {
     onClick?: (id: TrackId) => void;
     weight?: string;
     disabled?: boolean;
-    gapLabelsFn?: (model: OncoprintModel) => OncoprintGapConfig[];
+    gapLabelsFn?: (
+        model: OncoprintModel,
+        track_id: TrackId
+    ) => OncoprintGapConfig[];
     // When set, this option is a parent item: hovering shows a submenu of the
     // nested options. Mutually exclusive with onClick.
     children?: CustomTrackOption[];
@@ -663,7 +666,7 @@ export default class OncoprintModel {
                         });
                     });
 
-                    agg[label.trim()] = groups;
+                    agg[trackId] = groups;
 
                     return agg;
                 },
