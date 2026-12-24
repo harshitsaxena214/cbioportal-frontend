@@ -29,6 +29,7 @@ import {
     splitData,
     getDefaultGroupName,
     getGroupsDownloadData,
+    MakeEnrichmentsTabUI,
 } from './GroupComparisonUtils';
 import deepEqualInAnyOrder from 'deep-equal-in-any-order';
 import ComplexKeySet from '../../shared/lib/complexKeyDataStructures/ComplexKeySet';
@@ -3415,6 +3416,36 @@ describe('GroupComparisonUtils', () => {
                     'sample1\tpatient3\tstudy2\tNo\tYes\tYes\n' +
                     'sample2\tpatient3\tstudy2\tYes\tYes\tYes'
             );
+        });
+    });
+
+    describe('MakeEnrichmentsTabUI', () => {
+        it('keeps the not enough groups message clear of the inline alteration type selector', () => {
+            const store: any = {
+                _activeGroupsNotOverlapRemoved: {
+                    status: 'complete',
+                    result: [{}],
+                },
+                activeGroups: {
+                    status: 'complete',
+                    isComplete: true,
+                    result: [{}],
+                },
+                activeStudyIds: {
+                    status: 'complete',
+                    isComplete: true,
+                    result: ['study1'],
+                },
+            };
+            const tabUI = MakeEnrichmentsTabUI(
+                () => store,
+                () => ({} as any),
+                'alterations',
+                true
+            );
+            assert.deepEqual((tabUI.component as JSX.Element).props.style, {
+                marginLeft: 244,
+            });
         });
     });
 });

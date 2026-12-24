@@ -478,18 +478,25 @@ export function MakeEnrichmentsTabUI(
         render: () => {
             const store = getStore();
             const activeGroupsCount = store.activeGroups.result!.length;
+            const doShowInlineTypeSelectionMenu =
+                enrichmentType == 'alterations' &&
+                !getServerConfig().skin_show_settings_menu;
             if (
                 (!multiGroupAnalysisPossible && activeGroupsCount !== 2) ||
                 (multiGroupAnalysisPossible && activeGroupsCount < 2)
             ) {
                 return (
-                    <span>
+                    <div
+                        style={{
+                            marginLeft: doShowInlineTypeSelectionMenu ? 244 : 0,
+                        }}
+                    >
                         {ENRICHMENTS_NOT_2_GROUPS_MSG(
                             store.activeGroups.result!.length,
                             store._activeGroupsNotOverlapRemoved.result!.length,
                             multiGroupAnalysisPossible
                         )}
-                    </span>
+                    </div>
                 );
             } else if (
                 store.activeStudyIds.result!.length > 1 &&
@@ -502,9 +509,6 @@ export function MakeEnrichmentsTabUI(
                 );
             } else {
                 const content: any = [];
-                const doShowInlineTypeSelectionMenu =
-                    enrichmentType == 'alterations' &&
-                    !getServerConfig().skin_show_settings_menu;
                 content.push(
                     // The alteration type selector is shown to left of the
                     // graph panels ('in-line'). This div element pushes the
